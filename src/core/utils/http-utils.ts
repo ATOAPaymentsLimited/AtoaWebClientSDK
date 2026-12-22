@@ -6,6 +6,10 @@ export const api_urls = {
   SECURE_PAYMENT_AUTH: `${baseURL}/payments/v1/secure-payment-auth`,
   GET_PAYMENT_STATUS: `${baseURL}/sdk-payment/status/$id`,
   GET_PAYMENT_STATUS_BY_REQUEST_ID: `${baseURL}/sdk-payment/payment-request/status/$id`,
+  GET_CARD_SESSION: `${baseURL}/sdk-payment/card-session/$id`,
+  GET_SANDBOX_ADD_CARD_SESSION: `${baseURL}/payments/card/sandbox/add-card-session`,
+  SAVE_SANDBOX_CARD: `${baseURL}/payments/card/sandbox/save-card`,
+  GET_COUNTRY_METADATA: `${baseURL}/business/countries/$code/metadata`,
 };
 
 export class Failure extends Error {

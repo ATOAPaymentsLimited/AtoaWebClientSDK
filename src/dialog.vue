@@ -17,8 +17,9 @@
   />
 
   <div class="sdk-dialog-container" ref="dialogContainer">
-    <div class="sdk-dialog" role="dialog" aria-modal="true">
-      <PaymentDialog />
+    <div class="sdk-dialog" role="dialog" aria-modal="true" :aria-label="isSaveCardMode ? SAVE_CARD_COPY.dialogLabel : undefined">
+      <SaveCardDialog v-if="isSaveCardMode" />
+      <PaymentDialog v-else />
     </div>
   </div>
 </template>
@@ -26,16 +27,19 @@
 <script setup lang="ts">
 import { onErrorCaptured, onMounted, provide, ref } from 'vue';
 import PaymentDialog from '@/components/PaymentDialog.vue';
+import SaveCardDialog from '@/components/cardOnFile/SaveCardDialog.vue';
 import { sdkTheme } from "@/assets/colors/colors";
 import type {
-  SdkOptions,
+  SdkProps,
 } from '@/core/types/SdkOptions';
 import { AtoaPayWebSDKError } from '@/core/types/Error';
 import { loadFigtreeFont } from '@/core/utils/common';
+import { SAVE_CARD_COPY } from '@/core/utils/saveCardMessages';
 
 const dialogContainer = ref<HTMLElement | null>(null);
 
-const props = defineProps<SdkOptions>();
+const props = defineProps<SdkProps>();
+const isSaveCardMode = props.mode === 'SAVE_CARD';
 
 provide('environment', props.environment);
 provide('paymentRequestId', props.paymentRequestId);
@@ -44,6 +48,8 @@ provide('errorHandler', props.onError);
 provide('paymentStatusChangeHandler', props.onPaymentStatusChange);
 provide('cancelPaymentHandler', props.onUserCancel);
 provide('closeHandler', props.onClose);
+provide('sessionId', props.sessionId);
+provide('cardSavedHandler', props.onCardSaved);
 
 onErrorCaptured((error, instance) => {
   if (props.onError) {

@@ -1,0 +1,185 @@
+.sandbox-card-form,
+.card-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  box-sizing: border-box;
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background-color: #fff8e9;
+  border-radius: 10px;
+  padding: 12px 16px;
+  box-sizing: border-box;
+}
+
+.notice p {
+  margin: 0;
+  color: #71500f;
+  font-size: 14px;
+  line-height: 150%;
+}
+
+.notice-icon {
+  flex: none;
+  margin-top: 1px;
+}
+
+.text-link {
+  scroll-margin-top: 16px; /* room under the header when it scrolls into view */
+}
+
+.text-link:focus-visible {
+  outline: 4px solid rgba(228, 38, 70, 0.16); /* the Regal focus ring */
+  outline-offset: 0;
+  box-shadow: 0 0 0 1px #29333a;
+}
+
+.text-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #0d1011;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 150%;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.chev {
+  transition: transform 0.18s ease;
+}
+
+.chev.up {
+  transform: rotate(180deg);
+}
+
+.manual-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.helper {
+  margin: 0;
+  color: #475664;
+  font-size: 13px;
+  line-height: 150%;
+}
+
+.form-row {
+  display: flex;
+  gap: 16px;
+}
+
+.expiry-field {
+  flex: 1 1 0;
+}
+
+.cvc-field {
+  flex: 0 0 96px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-field label {
+  color: #29333a;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.form-field input {
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid #ced7dd;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--base-black);
+  background-color: var(--base-white);
+  box-sizing: border-box;
+  width: 100%;
+  outline: none;
+}
+
+.form-field input::placeholder {
+  color: var(--grey-400);
+}
+
+.form-field input:focus-visible {
+  outline: 4px solid rgba(228, 38, 70, 0.16); /* the Regal focus ring */
+  outline-offset: 0;
+  box-shadow: 0 0 0 1px #29333a;
+}
+
+.form-field input:focus {
+  border-color: #29333a;
+}
+
+.expiry-inputs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.expiry-inputs input {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+}
+
+.expiry-separator {
+  color: var(--grey-400);
+  font-size: 14px;
+}
+
+.form-error {
+  color: var(--negative-darker);
+  font-size: 13px;
+  line-height: 150%;
+  margin: 0;
+}
+
+/* Phones with a short screen: closer blocks, so the button stays above the fold. */
+@media (max-width: 1023px) and (max-height: 760px) {
+  .sandbox-card-form,
+  .card-form {
+    gap: 16px;
+  }
+
+  .notice {
+    padding-block: 8px;
+  }
+}
+
+/* Short screens: tighter blocks, so the button is above the fold where the height allows. */
+@media (max-height: 600px) {
+  .sandbox-card-form,
+  .card-form {
+    gap: 16px;
+  }
+
+  .notice {
+    padding: 8px 12px;
+  }
+}
+
+.card-form :deep(.save-card-button) {
+  scroll-margin-bottom: 16px; /* breathing room when validation scrolls the button into view */
+}

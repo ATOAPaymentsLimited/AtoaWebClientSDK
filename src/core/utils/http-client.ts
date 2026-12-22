@@ -14,6 +14,10 @@ interface ApiConfig {
   json: { [key: string]: any };
   body: BodyInit | null | undefined;
   signal: AbortSignal;
+  credentials: RequestCredentials;
+  redirect: RequestRedirect;
+  /** Opt in: reject with the HTTP status as `status`, and build URLs without an empty first pair. */
+  strict: boolean;
 }
 
 export enum API_METHODS {
@@ -66,7 +70,7 @@ export class ApiClient {
       // data that was passed-in.
       const fetchHeaders = this.buildHeaders(headers);
       let fetchMethod = null;
-      const fetchUrl = this.mergeParamsIntoUrl(url, params);
+      const fetchUrl = this.mergeParamsIntoUrl(url, params, config.strict === true);
       let fetchBody = null;
 
       if (json) {
@@ -87,7 +91,8 @@ export class ApiClient {
         method: fetchMethod,
         body: fetchBody,
         signal: signal,
-        credentials: "include",
+        credentials: config.credentials ?? "include",
+        redirect: config.redirect ?? "follow",
       });
 
       const fetchResponse = await window.fetch(fetchRequeset);
@@ -99,12 +104,33 @@ export class ApiClient {
 
       // The request came back with a non-2xx status code; but may still contain an
       // error structure that is defined by our business domain.
+      if (config.strict === true) {
+        return Promise.reject(this.withHttpStatus(data, fetchResponse.status));
+      }
       return Promise.reject(data);
     } catch (error) {
       // The request failed in a critical way; the content of this error will be
       // entirely unpredictable.
       return Promise.reject(error);
     }
+  }
+
+  /**
+   * I make the HTTP status of a failed response available as `status` (strict requests only).
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  withHttpStatus(data: any, status: number) {
+    if (data && typeof data === "object" && !(data instanceof Blob)) {
+      if (data.status === undefined) {
+        Object.defineProperty(data, "status", { value: status });
+      }
+      // apiCall only reads the status of an error that has a text message.
+      if (typeof data.message !== "string") {
+        Object.defineProperty(data, "message", { value: `HTTP ${status}` });
+      }
+      return data;
+    }
+    return { message: `HTTP ${status}`, status };
   }
 
   /**
@@ -150,7 +176,8 @@ export class ApiClient {
     url: string,
     params: {
       [key: string]: string | number;
-    }
+    },
+    strict = false
   ) {
     // Split on fragment segments.
     const hashParts = url.split("#", 2);
@@ -163,7 +190,7 @@ export class ApiClient {
 
     // When merging the url-params and the additional params, the additional params
     // take precedence (meaning, they will overwrite url-based params).
-    const urlParams = this.parseQueryString(urlParts[1] || "");
+    const urlParams = this.parseQueryString(urlParts[1] || "", strict);
     const mergedParams = Object.assign(urlParams, params);
     const queryString = this.buildQueryString(mergedParams);
 
@@ -185,10 +212,11 @@ export class ApiClient {
    *
    * NOTE: This method assumes that the leading "?" has already been removed.
    */
-  parseQueryString(queryString: string) {
+  parseQueryString(queryString: string, skipEmpty = false) {
     const params = Object.create(null);
 
     for (const pair of queryString.split("&")) {
+      if (skipEmpty && !pair) continue;
       const parts = pair.split("=", 2);
       const key = decodeURIComponent(parts[0]);
       // CAUTION: If there is no value in the query string pair, we want to use a

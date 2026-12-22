@@ -35,3 +35,45 @@ export interface SdkOptions {
   onUserCancel?: UserCancelPaymentEventHandler;
   onClose?: DialogCloseEventHandler;
 }
+
+export type SdkMode = "PAYMENT" | "SAVE_CARD";
+
+export type CardSavedEventHandler = (data: {
+  sessionId: string;
+  paymentMethodId: string;
+}) => void;
+
+/** What onClose receives in SAVE_CARD mode: only the fields that apply to saving a card. */
+export type CardDialogCloseEventData = {
+  status: "SAVED" | "FAILED" | "EXPIRED" | "USED";
+  sessionId: string;
+  paymentMethodId?: string;
+  code?: string;
+};
+
+export type CardDialogCloseEventHandler = (data?: CardDialogCloseEventData) => void;
+
+/** Options for mode SAVE_CARD, used with showSaveCardDialog(). */
+export interface SaveCardSdkOptions {
+  environment: EnvironmentTypeEnum;
+  mode: "SAVE_CARD";
+  sessionId: string;
+  onError?: ErrorEventHandler;
+  onCardSaved?: CardSavedEventHandler;
+  onUserCancel?: UserCancelPaymentEventHandler;
+  onClose?: CardDialogCloseEventHandler;
+}
+
+/** What the dialog element receives: every option of either mode, all optional. */
+export interface SdkProps {
+  environment: EnvironmentTypeEnum;
+  mode?: SdkMode;
+  paymentRequestId?: string;
+  sessionId?: string;
+  customerDetails?: CustomerDetails;
+  onError?: ErrorEventHandler;
+  onPaymentStatusChange?: PaymentStatusEventHandler;
+  onCardSaved?: CardSavedEventHandler;
+  onUserCancel?: UserCancelPaymentEventHandler;
+  onClose?: DialogCloseEventHandler | CardDialogCloseEventHandler;
+}

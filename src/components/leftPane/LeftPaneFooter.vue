@@ -3,7 +3,7 @@
     <div class="payment-dialog-badges">
       <RoundedChip text="Powered by" :rightImage="atoaLogo" />
     </div>
-    <TrustBadges />
+    <TrustBadges v-if="showTrustBadges" />
     <div class="footer-help-section">
       <div class="footer-help-text" :style="{
         color: paymentDetails?.merchantThemeDetails?.foregroundColor
@@ -11,7 +11,7 @@
       </div>
       <div class="footer-help-text" :style="{
         color: paymentDetails?.merchantThemeDetails?.foregroundColor
-      }">Issues with your payment? <a href="https://help.paywithatoa.co.uk/hc/atoa-help-center/en"
+      }">{{ helpLead }} <a href="https://help.paywithatoa.co.uk/hc/atoa-help-center/en"
           class="footer-link-underline" target="_blank">Get
           help now.</a>
       </div>
@@ -25,6 +25,11 @@ import atoaLogo from "@/assets/images/atoa_logo.svg";
 import type PaymentDetails from "@/core/types/PaymentDetails";
 import { inject, type Ref } from "vue";
 import TrustBadges from "./TrustBadges.vue";
+
+withDefaults(
+  defineProps<{ showTrustBadges?: boolean; helpLead?: string }>(),
+  { showTrustBadges: true, helpLead: "Issues with your payment?" },
+);
 
 const paymentDetails = inject<Ref<PaymentDetails>>('paymentRequestDetails');
 </script>

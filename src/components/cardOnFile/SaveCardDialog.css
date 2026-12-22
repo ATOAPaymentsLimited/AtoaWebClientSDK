@@ -1,0 +1,353 @@
+.save-card-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  /* The host page's inheritable text styles stop here. */
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-transform: none;
+  text-indent: 0;
+  text-shadow: none;
+  text-align: start;
+  font-style: normal;
+  font-weight: 400;
+  font-variant: normal;
+  line-height: normal;
+  white-space: normal;
+  overscroll-behavior: contain;
+}
+
+/* The dialog box follows the payment dialog's width and breakpoints. Unlike the payment dialog its
+   height is at least min(640px, 92vh), so on a short laptop the card form and the 3DS step fit
+   without scrolling. */
+.save-card-dialog {
+  background: var(--base-white);
+  border-radius: 16px;
+  width: 60%;
+  height: max(70%, min(640px, 92vh));
+  max-width: 1200px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.content-row {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+}
+
+.content-right {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+
+.right-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  padding: 16px 0;
+  position: relative;
+}
+
+.right-pane-header.scrolled {
+  box-shadow: 0 1px 0 #f2f5f6; /* separates the fixed header from content scrolled under it */
+}
+
+.right-pane-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 16px;
+  flex-shrink: 0;
+}
+
+/* The only scroller of the dialog. Gutters are equal, so centred content is centred. */
+.right-pane-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 28px 0;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: none;
+}
+
+.right-pane-body::-webkit-scrollbar {
+  display: none;
+}
+
+.right-pane-body > .prepare-loader {
+  flex: 1;
+  height: auto;
+  min-height: 200px;
+}
+
+.form-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.merchant-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.merchant-logo {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--grey-100);
+  border-radius: 8px;
+  background: var(--grey-50);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.merchant-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.merchant-name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--base-black);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One footer rhythm: 24px above the chip, 12px chip to legal text, 4px between its lines. */
+.mobile-footer {
+  margin-top: 24px;
+}
+
+
+.mobile-footer :deep(.payment-dialog-badges) {
+  justify-content: center;
+}
+
+.mobile-footer :deep(.footer-help-section) {
+  margin-top: 12px;
+}
+
+.mobile-footer :deep(.footer-help-text) {
+  color: var(--grey-600);
+  text-align: center;
+  text-wrap: balance; /* no single word alone on the last line */
+  line-height: 150%;
+}
+
+/* The footer links get a ring that clears the neighbouring words. */
+.mobile-footer :deep(a) {
+  padding-inline: 1px; /* room for the ring; the negative margin keeps the text where it was */
+  margin-inline: -1px;
+  border-radius: 3px;
+}
+
+.mobile-footer :deep(.footer-help-text) {
+  word-spacing: 2px; /* the ring clears the neighbouring words by 2px */
+}
+
+.mobile-footer :deep(a:focus-visible) {
+  outline: 2px solid #29333a;
+  outline-offset: 0;
+  box-shadow: none;
+}
+
+.mobile-footer :deep(.footer-help-text:first-child) {
+  margin-top: 0;
+}
+
+/* iPad Pro */
+@media (min-width: 1024px) and (max-width: 1366px) {
+  .save-card-dialog {
+    width: 70%;
+  }
+}
+
+/* iPad Pro in portrait mode */
+@media (min-width: 1024px) and (max-width: 1366px) and (orientation: portrait) {
+  .save-card-dialog {
+    height: auto;
+  }
+}
+
+/* Small height screens */
+@media (min-width: 1024px) and (max-height: 668px) {
+  .save-card-dialog {
+    width: 100%;
+    height: auto;
+  }
+}
+
+/* While the first load runs the loader is centred in the pane's free area (desktop only). */
+@media (min-width: 1024px) {
+  .form-view.loading {
+    flex: 1;
+  }
+
+  .form-view.loading :deep(.save-card-rapyd),
+  .form-view.loading :deep(.save-card-sandbox) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .form-view.loading :deep(.save-card-sandbox > .save-card-loader) {
+    flex: 1;
+    height: auto;
+  }
+}
+
+/* Loader and status views are centred on the whole pane: lift them by half of the 48px close row. */
+@media (min-width: 1024px) {
+  .right-pane-body :deep(.logo-box),
+  .right-pane-body :deep(.status-content) {
+    position: relative;
+    top: -24px;
+  }
+}
+
+/* Bottom sheet: height follows the content, nothing grows, and the footer sits right under it. */
+@media (max-width: 1023px) {
+  .save-card-container {
+    align-items: flex-end;
+  }
+
+  .save-card-dialog {
+    width: 100%;
+    height: auto;
+    max-height: 90%; /* of the visual viewport, see useVisualViewport */
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 0 12px rgba(0, 0, 0, 0.08);
+  }
+
+  .content-row {
+    flex-direction: column;
+    flex: 0 1 auto;
+    height: auto;
+  }
+
+  .content-right {
+    flex: 0 1 auto;
+    height: auto;
+  }
+
+  .right-pane {
+    flex: 0 1 auto;
+    height: auto;
+    padding: 24px 0 0;
+  }
+
+  /* Fixed 40px row on one axis: 32px tile, 12px gap, truncating name, 32px close button. */
+  .right-pane-header {
+    height: 40px;
+    padding: 0 20px;
+    gap: 12px;
+  }
+
+  .right-pane-body {
+    flex: 0 1 auto;
+    /* The bottom 24px (and the safe area) are inside the scroll area, so they are always there. */
+    padding: 16px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 16px above and 24px footer margin below: 8px more on top centres the 200px loader block. */
+  .right-pane-body > .prepare-loader,
+  .form-view.loading {
+    margin-top: 8px;
+  }
+}
+
+/* Phones with a short screen: the footer takes less room. */
+@media (max-width: 1023px) and (max-height: 760px) {
+  .mobile-footer {
+    margin-top: 16px;
+  }
+
+  .mobile-footer :deep(.footer-help-text) {
+    font-size: 10px;
+    line-height: 140%;
+  }
+}
+
+/* A sheet wider than a phone: the content column keeps a phone-like width (consumer web uses 380px)
+   and buttons do not stretch. */
+@media (min-width: 481px) and (max-width: 1023px) {
+  .form-view {
+    width: 100%;
+    max-width: 480px;
+    align-self: center;
+  }
+
+  .right-pane-body :deep(.save-card-button) {
+    max-width: 360px;
+    align-self: center;
+  }
+}
+
+/* Short screens (a phone in landscape, a small browser window): a tighter sheet, so the form's
+   action and the result buttons need no scrolling where the height allows. */
+@media (max-width: 1023px) and (max-height: 600px) {
+  .save-card-dialog {
+    max-height: 96%;
+  }
+
+  .save-card-dialog .right-pane {
+    padding-top: 16px;
+  }
+
+  .right-pane-header {
+    height: 32px;
+  }
+
+  .right-pane-body {
+    padding-top: 12px;
+  }
+
+  .mobile-footer {
+    margin-top: 12px;
+  }
+
+  .mobile-footer :deep(.footer-help-text) {
+    font-size: 10px;
+    line-height: 140%;
+  }
+}

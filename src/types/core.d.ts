@@ -9,7 +9,12 @@ import type {
   PaymentStatusEventHandler,
   UserCancelPaymentEventHandler,
   DialogCloseEventData,
-  DialogCloseEventHandler
+  DialogCloseEventHandler,
+  SdkMode,
+  CardSavedEventHandler,
+  SaveCardSdkOptions,
+  CardDialogCloseEventData,
+  CardDialogCloseEventHandler
 } from './SdkOptions';
 
 export { 
@@ -21,5 +26,10 @@ export {
   PaymentStatusEventHandler,
   UserCancelPaymentEventHandler,
   DialogCloseEventData,
-  DialogCloseEventHandler
+  DialogCloseEventHandler,
+  SdkMode,
+  CardSavedEventHandler,
+  SaveCardSdkOptions,
+  CardDialogCloseEventData,
+  CardDialogCloseEventHandler
 }; 

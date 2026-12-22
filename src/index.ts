@@ -1,8 +1,14 @@
 import { defineCustomElement } from "vue";
-import { EnvironmentTypeEnum } from "./core/types/Environment";
-import type { SdkOptions } from "./core/types/SdkOptions";
+import type {
+  CardDialogCloseEventData,
+  DialogCloseEventData,
+  SaveCardSdkOptions,
+  SdkOptions,
+  SdkProps,
+} from "./core/types/SdkOptions";
 import { AtoaPayWebSDKError } from "./core/types/Error";
 import AtoaPayDialog from "./dialog.vue";
+import { validateSdkOptions } from "./core/utils/validateSdkOptions";
 
 const AtoaPaySdkDialogElement = defineCustomElement(AtoaPayDialog);
 customElements.define("atoa-pay-sdk-dialog", AtoaPaySdkDialogElement);
@@ -14,21 +20,34 @@ export type {
   PaymentStatusEventHandler,
   UserCancelPaymentEventHandler,
   DialogCloseEventData,
-  DialogCloseEventHandler
+  DialogCloseEventHandler,
+  SdkMode,
+  CardSavedEventHandler,
+  SaveCardSdkOptions,
+  CardDialogCloseEventData,
+  CardDialogCloseEventHandler
 } from "./core/types/SdkOptions";
 
 export type { default as CustomerDetails } from "./core/types/CustomerDetails";
 export { EnvironmentTypeEnum } from "./core/types/Environment";
 export { AtoaPayWebSDKError } from "./core/types/Error";
 
+const openSaveCardDialogs = new Set<HTMLElement>();
+
 export class AtoaWebSdk {
   private dialogElement: HTMLElement | null;
-  providedSdkOptions?: SdkOptions | null;
+  /** The options as the dialog sees them: every option of either mode. */
+  private get opts(): SdkProps | null {
+    return (this.providedSdkOptions as SdkProps | null | undefined) ?? null;
+  }
 
-  constructor(options?: SdkOptions) {
+  private openerElement: HTMLElement | null = null;
+  private createdElements = new Set<HTMLElement>();
+  providedSdkOptions?: SdkOptions | SaveCardSdkOptions | null;
+
+  constructor(options?: SdkOptions | SaveCardSdkOptions) {
     this.dialogElement = null;
-    this.validateSdkOptions(options);
-    this.providedSdkOptions = options;
+    this.providedSdkOptions = validateSdkOptions(options);
     return this;
   }
 
@@ -37,43 +56,50 @@ export class AtoaWebSdk {
    * @param {SdkOptions} options - Object to validate
    * @throws {AtoaPayWebSDKError} If configuration is invalid
    */
-  validateSdkOptions(options?: SdkOptions) {
-    if (options === undefined || options === null) {
-      throw new AtoaPayWebSDKError("[Atoa Web SDK] SDK options required");
-    }
-
-    if (typeof options !== "object") {
-      throw new AtoaPayWebSDKError("[Atoa Web SDK] Options must be an object");
-    }
-
-    const allowedEnvironments = Object.values(EnvironmentTypeEnum);
-
-    if (
-      options.environment &&
-      !allowedEnvironments.includes(options.environment)
-    ) {
-      throw new AtoaPayWebSDKError(
-        `[Atoa Web SDK] Invalid environment. Must be one of: ${allowedEnvironments.join(
-          ", "
-        )}`
-      );
-    }
-
-    if (
-      options.paymentRequestId === undefined ||
-      options.paymentRequestId === ""
-    ) {
-      throw new AtoaPayWebSDKError(
-        "[Atoa Web SDK] Payment Request Id is required"
-      );
-    }
+  validateSdkOptions(options?: SdkOptions | SaveCardSdkOptions) {
+    validateSdkOptions(options);
   }
 
   /**
    * Shows the payment dialog with provided @param {SdkOptions}
    */
   showPaymentDialog() {
+    if (this.opts?.mode === "SAVE_CARD") {
+      throw new AtoaPayWebSDKError(
+        "[Atoa Web SDK] Use showSaveCardDialog() in SAVE_CARD mode"
+      );
+    }
     this._showPaymentDialog();
+  }
+
+  /**
+   * Shows the card saving dialog (mode SAVE_CARD)
+   */
+  showSaveCardDialog() {
+    if (!this.providedSdkOptions) {
+      throw new AtoaPayWebSDKError("[Atoa Web SDK] The SDK has been disposed");
+    }
+    if (this.opts!.mode !== "SAVE_CARD") {
+      throw new AtoaPayWebSDKError(
+        "[Atoa Web SDK] showSaveCardDialog() requires mode SAVE_CARD"
+      );
+    }
+    if (this.dialogElement) return;
+    if (this.isSaveCardDialogOpen()) {
+      this.opts!.onError?.(
+        new AtoaPayWebSDKError(
+          "[Atoa Web SDK] Another save card dialog is already open",
+          { code: "DIALOG_ALREADY_OPEN", sessionId: this.opts!.sessionId }
+        )
+      );
+      return;
+    }
+    this._showPaymentDialog();
+  }
+
+  /** A second dialog would share the single Rapyd container id, so only one may be open. */
+  private isSaveCardDialogOpen() {
+    return [...openSaveCardDialogs].some((element) => element.isConnected);
   }
 
   _showPaymentDialog() {
@@ -81,15 +107,26 @@ export class AtoaWebSdk {
       this.dialogElement = document.createElement("atoa-pay-sdk-dialog");
 
       Object.assign(this.dialogElement, {
-        paymentRequestId: this.providedSdkOptions?.paymentRequestId,
-        environment: this.providedSdkOptions?.environment,
-        customerDetails: this.providedSdkOptions?.customerDetails,
-        onError: this.providedSdkOptions?.onError,
-        onPaymentStatusChange: this.providedSdkOptions?.onPaymentStatusChange,
+        mode: this.opts?.mode,
+        sessionId: this.opts?.sessionId,
+        onCardSaved: this.opts?.onCardSaved,
+        paymentRequestId: this.opts?.paymentRequestId,
+        environment: this.opts?.environment,
+        customerDetails: this.opts?.customerDetails,
+        onError: this.opts?.onError,
+        onPaymentStatusChange: this.opts?.onPaymentStatusChange,
         onUserCancel: this._onCancel.bind(this),
         onClose: this._onClose.bind(this),
       });
 
+      this.createdElements.add(this.dialogElement);
+      this.openerElement =
+        this.opts?.mode === "SAVE_CARD"
+          ? (document.activeElement as HTMLElement | null)
+          : null;
+      if (this.opts?.mode === "SAVE_CARD") {
+        openSaveCardDialogs.add(this.dialogElement);
+      }
       document.body.appendChild(this.dialogElement);
     } catch (error) {
       throw new AtoaPayWebSDKError(
@@ -109,29 +146,27 @@ export class AtoaWebSdk {
 
   _onCancel(paymentRequestId: string) {
     this.removeDialog();
-    if (this.providedSdkOptions?.onUserCancel) {
-      this.providedSdkOptions?.onUserCancel(paymentRequestId);
+    if (this.opts?.onUserCancel) {
+      this.opts?.onUserCancel(paymentRequestId);
     }
   }
 
-  _onClose(data: {
-    status: string;
-    paymentRequestId: string;
-    paymentIdempotencyId: string;
-    callbackParams?: Record<string, string>;
-    atoaSignature?: string;
-    atoaSignatureHash?: string;
-  }) {
+  _onClose(data?: DialogCloseEventData | CardDialogCloseEventData) {
     this.removeDialog();
-    if (this.providedSdkOptions?.onClose) {
-      this.providedSdkOptions.onClose(data);
+    if (this.opts?.onClose) {
+      (this.opts.onClose as (data?: unknown) => void)(data);
     }
   }
 
   removeDialog() {
     if (this.dialogElement) {
-      document.body.removeChild(this.dialogElement);
+      openSaveCardDialogs.delete(this.dialogElement);
+      this.createdElements.delete(this.dialogElement);
+      this.dialogElement.remove();
       this.dialogElement = null;
+      const opener = this.openerElement;
+      this.openerElement = null;
+      if (opener?.isConnected) opener.focus?.({ preventScroll: true });
     }
   }
 
@@ -141,6 +176,11 @@ export class AtoaWebSdk {
    */
   dispose() {
     this.removeDialog();
+    this.createdElements.forEach((element) => {
+      openSaveCardDialogs.delete(element);
+      element.remove();
+    });
+    this.createdElements.clear();
     this.dialogElement = null;
     this.providedSdkOptions = null;
   }

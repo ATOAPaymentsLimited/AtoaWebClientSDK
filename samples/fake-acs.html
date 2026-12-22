@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>fake-acs test fixture</title>
+  <!--
+    TEST FIXTURE ONLY. A stand-in for an issuer's 3DS challenge page, used to check how the save
+    card dialog frames a page it does not control.
+    /fake-acs.html?w=500&h=600 gives a page of that size, with a button at the very bottom
+    (#btn-bottom) and one at the far right (#btn-right).
+  -->
+  <style>
+    html, body { margin: 0; font-family: Arial, sans-serif; background: #f4f6ff; }
+    #page { position: relative; box-sizing: border-box; border: 2px dashed #4877ef; padding: 16px; }
+    h1 { font-size: 18px; margin: 0 0 8px; }
+    button { height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: #4877ef; color: #fff; font-size: 15px; cursor: pointer; }
+    button.done { background: #2a7e62; }
+    #btn-bottom { position: absolute; left: 16px; bottom: 16px; }
+    #btn-right { position: absolute; right: 16px; top: 120px; }
+  </style>
+</head>
+<body>
+  <div id="page">
+    <h1>Fake issuer challenge</h1>
+    <p id="size"></p>
+    <p>Pretend this is a bank page. It is <span id="dims"></span> pixels.</p>
+    <button id="btn-bottom" type="button">Bottom</button>
+    <button id="btn-right" type="button">Right</button>
+  </div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const w = Number(params.get("w")) || 500;
+    const h = Number(params.get("h")) || 600;
+    const page = document.getElementById("page");
+    page.style.width = w + "px";
+    page.style.height = h + "px";
+    document.getElementById("dims").textContent = w + " x " + h;
+    for (const id of ["btn-bottom", "btn-right"]) {
+      document.getElementById(id).addEventListener("click", (event) => {
+        event.target.classList.add("done");
+        document.title = "clicked:" + id;
+      });
+    }
+  </script>
+</body>
+</html>

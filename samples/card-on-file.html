@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atoa Web SDK card on file sample</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background: #f8f9fa; padding: 2rem 0; }
+    #log { height: 320px; overflow: auto; background: #0d1011; color: #d7e3ea; font: 12px/1.5 ui-monospace, monospace; padding: 12px; border-radius: 8px; white-space: pre-wrap; }
+    .card-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-row > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+    .card-row > span:last-child { flex: none; }
+    #cards { overflow-x: auto; }
+    .input-group { flex-wrap: wrap; }
+    .input-group-text { white-space: normal; text-align: start; }
+    .input-group > .form-control { min-width: 0; }
+    .container, .row > * { min-width: 0; }
+  </style>
+</head>
+<body>
+  <div class="container" style="max-width: 880px;">
+    <h1 class="h4 mb-1">Card on file with the Atoa Web SDK</h1>
+    <p class="text-muted">Mode SAVE_CARD. The API secret stays on the sample server.</p>
+
+    <div class="bg-white rounded p-3 mb-3 shadow-sm">
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <div id="env-switch" class="btn-group" role="group">
+          <input type="radio" class="btn-check" name="env" id="env-sandbox" value="sandbox" checked>
+          <label class="btn btn-outline-secondary" for="env-sandbox">Sandbox</label>
+          <input type="radio" class="btn-check" name="env" id="env-production" value="production">
+          <label class="btn btn-outline-secondary" for="env-production">Production</label>
+        </div>
+        <button id="add-card" class="btn btn-dark">Add your card</button>
+        <button id="add-expired" class="btn btn-outline-secondary" title="Forces the local stand-in lookup to answer EXPIRED (production sessions only)">Expired session</button>
+        <button id="reopen" class="btn btn-outline-secondary" title="Reopen the last session id">Reopen last session</button>
+        <button id="pay-now" class="btn btn-outline-dark">Pay now</button>
+        <button id="refresh-cards" class="btn btn-outline-secondary">List saved cards</button>
+        <button id="cleanup" class="btn btn-outline-danger">Delete customer and cards</button>
+      </div>
+      <p id="config" class="small text-muted mt-2 mb-0"></p>
+    </div>
+
+    <details class="bg-white rounded p-3 mb-3 shadow-sm">
+      <summary class="fw-semibold">Test switches for QA</summary>
+      <div class="small mt-2">
+        <p class="mb-1"><strong>Sandbox lookup failures.</strong> Pick a failure, choose Sandbox, then Add your card (the SDK calls
+        <code>add-card-session</code> for a <code>sandbox_</code> session). Set it back to None afterwards.</p>
+        <select id="sim-sandbox" class="form-select form-select-sm mb-2" style="max-width: 280px">
+          <option value="none">None</option><option value="404">404 (session not found)</option><option value="500">500 (server error)</option>
+          <option value="abort">Connection dropped</option><option value="malformed">Malformed JSON</option>
+        </select>
+        <p class="mb-1"><strong>Short session.</strong> New production sessions last this many seconds (the lookup answers with
+        <code>expiresInSeconds</code>). The dialog shows the expired view when the time runs out, unless a 3DS check is in progress. Empty means 1800.</p>
+        <div class="input-group input-group-sm mb-2" style="max-width: 280px">
+          <input id="sim-ttl" type="number" min="1" placeholder="1800" class="form-control">
+          <button id="sim-ttl-set" class="btn btn-outline-secondary" type="button">Set</button>
+        </div>
+        <p class="mb-1"><strong>Real expired token.</strong> Create a hosted token that expires in about a minute, wait until its status is
+        <code>EXP</code>, then paste it here and use Production. In the workspace:
+        <code>RAPYD_CRED_FILE=&lt;file&gt; node sandbox-tools/rapyd-card-on-file/mk-token.js new 60</code>, then
+        <code>node sandbox-tools/rapyd-card-on-file/mk-token.js status &lt;token&gt;</code>.</p>
+        <div class="input-group input-group-sm" style="max-width: 480px">
+          <input id="custom-token" placeholder="hp_card_..." class="form-control">
+          <button id="custom-token-use" class="btn btn-outline-secondary" type="button">Open with this token</button>
+        </div>
+        <p class="mt-2 mb-0"><strong>Other.</strong> Expired session forces the stand-in lookup to answer EXPIRED. Test a third party 3DS page by
+        loading <code>/fake-acs.html?w=500&amp;h=600</code> into the 3DS frame.</p>
+      </div>
+    </details>
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="bg-white rounded p-3 shadow-sm">
+          <h2 class="h6">Saved cards</h2>
+          <div class="input-group input-group-sm mb-2">
+            <span class="input-group-text">Charge amount (GBP)</span>
+            <input id="amount" type="number" min="1" step="0.01" value="1" class="form-control">
+          </div>
+          <div id="cards" class="small text-muted">No cards loaded.</div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="bg-white rounded p-3 shadow-sm">
+          <h2 class="h6 d-flex justify-content-between">SDK callbacks <a href="#" id="clear-log" class="small">clear</a></h2>
+          <div id="log"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { AtoaWebSdk } from './dist/atoa-web-client-sdk.js';
+
+    const $ = (id) => document.getElementById(id);
+    const env = () => document.querySelector('input[name="env"]:checked').value;
+    const sdkEnv = () => (env() === 'sandbox' ? 'SANDBOX' : 'PRODUCTION');
+    const log = (label, data) => {
+      const line = `${new Date().toLocaleTimeString()}  ${label}${data === undefined ? '' : ' ' + JSON.stringify(data)}`;
+      $('log').textContent += line + '\n';
+      $('log').scrollTop = $('log').scrollHeight;
+      window.__sdkLog = (window.__sdkLog || []).concat(line);
+    };
+    const api = async (method, url, body) => {
+      const response = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json', 'X-Sample-Request': '1', 'X-Sample-Env': env() },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+      return data;
+    };
+
+    const callbacks = {
+      onError: (error) => log('onError', { message: error.message, code: error.details?.code, raw: error.details?.rawError }),
+      onUserCancel: (id) => log('onUserCancel', id),
+    };
+
+    async function listCards() {
+      try {
+        const result = await api('GET', '/api/cof/cards');
+        const cards = result.data || result;
+        $('cards').innerHTML = cards.length ? '' : 'No saved cards.';
+        for (const card of cards) {
+          const row = document.createElement('div');
+          row.className = 'card-row border-bottom py-1';
+          const label = document.createElement('span');
+          label.textContent = `${card.brand || card.cardBrand || 'Card'} ending ${card.lastFourDigits || card.last4 || '????'} (${card.id})`;
+          const actions = document.createElement('span');
+          const charge = document.createElement('button');
+          charge.className = 'btn btn-sm btn-outline-dark me-1';
+          charge.textContent = 'Charge';
+          charge.onclick = async () => {
+            try { log('charge', await api('POST', '/api/cof/charge', { paymentMethodId: card.id, amount: $('amount').value })); }
+            catch (e) { log('charge failed', e.message); }
+          };
+          const remove = document.createElement('button');
+          remove.className = 'btn btn-sm btn-outline-danger';
+          remove.textContent = 'Delete';
+          remove.onclick = async () => {
+            try { await api('DELETE', `/api/cof/cards/${encodeURIComponent(card.id)}`); log('card deleted', card.id); listCards(); }
+            catch (e) { log('delete failed', e.message); }
+          };
+          actions.append(charge, remove);
+          row.append(label, actions);
+          $('cards').append(row);
+        }
+      } catch (e) { log('list cards failed', e.message); }
+    }
+
+    let lastSessionId = null;
+    const openSaveCard = (sessionId) => {
+      lastSessionId = sessionId;
+      const sdk = new AtoaWebSdk({
+        environment: sdkEnv(),
+        mode: 'SAVE_CARD',
+        sessionId,
+        ...callbacks,
+        onCardSaved: (data) => {
+          log('onCardSaved', data);
+          api('POST', `/api/cof/session/${encodeURIComponent(data.sessionId)}/saved`).catch(() => {});
+          listCards();
+        },
+        onClose: (data) => log('onClose', data),
+      });
+      sdk.showSaveCardDialog();
+    };
+
+    const startSession = async () => {
+      const { sessionId } = await api('POST', '/api/cof/authorize');
+      log('authorize', { sessionIdPrefix: sessionId.slice(0, 8) });
+      return sessionId;
+    };
+
+    $('add-card').onclick = async () => {
+      try { openSaveCard(await startSession()); } catch (e) { log('add card failed', e.message); }
+    };
+
+    $('add-expired').onclick = async () => {
+      try {
+        const sessionId = await startSession();
+        await api('POST', `/api/cof/session/${encodeURIComponent(sessionId)}/force-expired`);
+        openSaveCard(sessionId);
+      } catch (e) { log('expired session failed', e.message); }
+    };
+
+    const syncExpiredButton = () => { $('add-expired').disabled = env() === 'sandbox'; };
+    document.querySelectorAll('input[name="env"]').forEach((input) => input.addEventListener('change', syncExpiredButton));
+    syncExpiredButton();
+
+    $('sim-sandbox').onchange = (e) => api('POST', '/api/cof/sim/sandbox-lookup', { mode: e.target.value }).then((r) => log('sandbox lookup', r)).catch((x) => log('switch failed', x.message));
+    $('sim-ttl-set').onclick = () => api('POST', '/api/cof/sim/ttl', { seconds: $('sim-ttl').value }).then((r) => log('session lifetime', r)).catch((x) => log('switch failed', x.message));
+    $('custom-token-use').onclick = async () => {
+      try {
+        const { sessionId } = await api('POST', '/api/cof/session/custom', { cardToken: $('custom-token').value.trim() });
+        openSaveCard(sessionId);
+      } catch (e) { log('custom token failed', e.message); }
+    };
+
+    $('reopen').onclick = () => (lastSessionId ? openSaveCard(lastSessionId) : log('no session yet'));
+
+    $('pay-now').onclick = async () => {
+      try {
+        const request = await api('POST', '/api/cof/pay-now');
+        log('payment request', { paymentRequestId: request.paymentRequestId });
+        const sdk = new AtoaWebSdk({
+          environment: sdkEnv(),
+          paymentRequestId: request.paymentRequestId,
+          ...callbacks,
+          onPaymentStatusChange: (data) => log('onPaymentStatusChange', data),
+          onClose: (data) => log('onClose', data),
+        });
+        sdk.showPaymentDialog();
+      } catch (e) { log('pay now failed', e.message); }
+    };
+
+    $('refresh-cards').onclick = listCards;
+    $('clear-log').onclick = (e) => { e.preventDefault(); $('log').textContent = ''; };
+    $('cleanup').onclick = async () => {
+      try { log('cleanup', await api('POST', '/api/cof/cleanup')); listCards(); }
+      catch (e) { log('cleanup failed', e.message); }
+    };
+
+    api('GET', '/api/cof/config').then((c) => {
+      $('config').textContent = `API ${c.apiBase}. Keys: sandbox ${c.environments.sandbox ? 'yes' : 'no'}, production ${c.environments.production ? 'yes' : 'no'}. Test cards: 4111111111111111 (success), 4111111111111105 (decline), 3DS code 123456.`;
+    });
+  </script>
+</body>
+</html>

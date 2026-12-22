@@ -8,6 +8,11 @@ import {
   UserCancelPaymentEventHandler,
   DialogCloseEventData,
   DialogCloseEventHandler,
+  SdkMode,
+  CardSavedEventHandler,
+  SaveCardSdkOptions,
+  CardDialogCloseEventData,
+  CardDialogCloseEventHandler,
   CustomerDetails,
   EnvironmentTypeEnum,
   AtoaPayWebSDKError
@@ -20,6 +25,11 @@ export {
   UserCancelPaymentEventHandler,
   DialogCloseEventData,
   DialogCloseEventHandler,
+  SdkMode,
+  CardSavedEventHandler,
+  SaveCardSdkOptions,
+  CardDialogCloseEventData,
+  CardDialogCloseEventHandler,
   CustomerDetails,
   EnvironmentTypeEnum,
   AtoaPayWebSDKError
@@ -27,11 +37,12 @@ export {
 
 export declare class AtoaWebSdk {
   private dialogElement: HTMLElement | null;
-  providedSdkOptions?: SdkOptions | null;
+  providedSdkOptions?: SdkOptions | SaveCardSdkOptions | null;
   
-  constructor(options?: SdkOptions);
-  validateSdkOptions(options?: SdkOptions): void;
+  constructor(options?: SdkOptions | SaveCardSdkOptions);
+  validateSdkOptions(options?: SdkOptions | SaveCardSdkOptions): void;
   showPaymentDialog(): void;
+  showSaveCardDialog(): void;
   removeDialog(): void;
   dispose(): void;
 } 
