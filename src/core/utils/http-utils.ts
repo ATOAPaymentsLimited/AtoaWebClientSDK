@@ -7,8 +7,8 @@ export const api_urls = {
   GET_PAYMENT_STATUS: `${baseURL}/sdk-payment/status/$id`,
   GET_PAYMENT_STATUS_BY_REQUEST_ID: `${baseURL}/sdk-payment/payment-request/status/$id`,
   GET_CARD_SESSION: `${baseURL}/sdk-payment/card-session/$id`,
-  GET_SANDBOX_ADD_CARD_SESSION: `${baseURL}/payments/card/sandbox/add-card-session`,
-  SAVE_SANDBOX_CARD: `${baseURL}/payments/card/sandbox/save-card`,
+  GET_SANDBOX_ADD_CARD_SESSION: `${baseURL}/sdk-payment/sandbox/card/add-card-session`,
+  SAVE_SANDBOX_CARD: `${baseURL}/sdk-payment/sandbox/card/save-card`,
   GET_COUNTRY_METADATA: `${baseURL}/business/countries/$code/metadata`,
   SIMULATE_SANDBOX_CARD_PAYMENT: `${baseURL}/sdk-payment/sandbox/card/$paymentIdempotencyId/simulate`,
 };
