@@ -10,6 +10,7 @@ export const api_urls = {
   GET_SANDBOX_ADD_CARD_SESSION: `${baseURL}/payments/card/sandbox/add-card-session`,
   SAVE_SANDBOX_CARD: `${baseURL}/payments/card/sandbox/save-card`,
   GET_COUNTRY_METADATA: `${baseURL}/business/countries/$code/metadata`,
+  SIMULATE_SANDBOX_CARD_PAYMENT: `${baseURL}/sdk-payment/sandbox/card/$paymentIdempotencyId/simulate`,
 };
 
 export class Failure extends Error {
